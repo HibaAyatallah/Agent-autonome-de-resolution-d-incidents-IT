@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Self
 
-from sqlalchemy import create_engine, func, select
+from sqlalchemy import create_engine, func, select, update
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -83,6 +83,14 @@ def _sanitize_json_strings(value: Any) -> Any:
     if isinstance(value, dict):
         return {key: _sanitize_json_strings(item) for key, item in value.items()}
     return value
+
+
+def _next_updated_at(previous: str, candidate: datetime) -> str:
+    previous_time = datetime.fromisoformat(previous)
+    next_time = candidate.astimezone(UTC)
+    if next_time <= previous_time:
+        next_time = previous_time + timedelta(microseconds=1)
+    return next_time.isoformat()
 
 
 class IncidentMemoryRepository:
@@ -203,11 +211,6 @@ class IncidentMemoryRepository:
                 if assessment.remediation_plan is not None
                 else None
             ),
-            # A plan is only a proposal; outcomes stay unset until verified by later phases.
-            "root_cause": None,
-            "executed_actions": None,
-            "verification_result": None,
-            "final_status": None,
         }
         with self._session_factory() as session:
             existing = session.get(IncidentMemoryRecord, str(incident.incident_id))
@@ -288,6 +291,8 @@ class IncidentMemoryRepository:
                     if record.proposed_remediation
                     else None
                 ),
+                executed_actions=record.executed_actions or [],
+                verification_result=record.verification_result,
                 final_status=record.final_status,
             )
             for record in records
@@ -331,9 +336,69 @@ class IncidentMemoryRepository:
                 approval_note=sanitize_memory_text(note) if note else None,
             )
             updated = ProposedRemediationPlan.model_validate(values)
-            record.proposed_remediation = updated.model_dump(mode="json")
+            previous_updated_at = record.updated_at
+            next_updated_at = _next_updated_at(previous_updated_at, decided_at)
+            result = session.execute(
+                update(IncidentMemoryRecord)
+                .where(
+                    IncidentMemoryRecord.incident_id == incident_id,
+                    IncidentMemoryRecord.updated_at == previous_updated_at,
+                )
+                .values(
+                    proposed_remediation=updated.model_dump(mode="json"),
+                    updated_at=next_updated_at,
+                )
+            )
+            if result.rowcount != 1:
+                session.rollback()
+                raise ValueError("This plan was changed concurrently; reload it before deciding.")
             session.commit()
             return updated
+
+    def record_manual_verification(
+        self,
+        incident_id: str,
+        *,
+        result: dict[str, Any],
+        reported_action: dict[str, Any],
+        recorded_at: datetime,
+    ) -> bool:
+        """Persist a reviewer-submitted intervention report and its follow-up check."""
+        with self._session_factory() as session:
+            record = session.get(IncidentMemoryRecord, incident_id)
+            if record is None or record.proposed_remediation is None:
+                return False
+            plan = ProposedRemediationPlan.model_validate(record.proposed_remediation)
+            if plan.approval_status != ApprovalStatus.APPROVED:
+                raise ValueError("A plan must be approved before it can be verified.")
+            previous_updated_at = record.updated_at
+            verification_history = dict(record.verification_result or {})
+            verification_history["records"] = [
+                *verification_history.get("records", []),
+                _sanitize_json_strings(result),
+            ]
+            reported_actions = [
+                *(record.executed_actions or []),
+                _sanitize_json_strings(reported_action),
+            ]
+            next_updated_at = _next_updated_at(previous_updated_at, recorded_at)
+            update_result = session.execute(
+                update(IncidentMemoryRecord)
+                .where(
+                    IncidentMemoryRecord.incident_id == incident_id,
+                    IncidentMemoryRecord.updated_at == previous_updated_at,
+                )
+                .values(
+                    verification_result=verification_history,
+                    executed_actions=reported_actions,
+                    updated_at=next_updated_at,
+                )
+            )
+            if update_result.rowcount != 1:
+                session.rollback()
+                raise ValueError("The incident changed concurrently; reload it and retry.")
+            session.commit()
+            return True
 
     def find_similar(
         self,

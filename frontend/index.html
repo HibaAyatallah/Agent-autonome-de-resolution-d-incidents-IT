@@ -45,8 +45,11 @@
     .approval-bar label { display:grid; gap:5px; color:var(--muted); font-size:13px; }
     .decision-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
     .decision-actions .reject { background:#ffbf69; border-color:#ffbf69; }
+    .verification-form { display:grid; grid-template-columns:minmax(200px,1fr) minmax(160px,220px) auto; gap:9px; align-items:end; margin-top:12px; }
+    .verification-form label { display:grid; gap:4px; color:var(--muted); font-size:12px; }
+    .verification-form button { grid-column:auto; }
     @media(max-width:720px) { header { align-items:flex-start; flex-direction:column; } .filters { grid-template-columns:1fr 1fr; } .filters input { grid-column:1/-1; } .detail-grid { grid-template-columns:1fr; } }
-    @media(max-width:720px) { .approval-bar { grid-template-columns:1fr; } }
+    @media(max-width:720px) { .approval-bar,.verification-form { grid-template-columns:1fr; } }
   </style>
 </head>
 <body>
@@ -121,10 +124,62 @@
       card.append(node('p', action.approval_required ? `Validation humaine : ${plan.approval_status}. Aucune action exécutée.` : 'Validation non requise.'));
       addList(card, 'Preuves associées', action.evidence, item => `${item.agent_id} · ${item.finding_code} · ${item.source}.${item.field} = ${item.value ?? 'non disponible'}${item.unit ? ` ${item.unit}` : ''}`);
       addList(card, 'Limites', action.limitations, value => value);
+      if (plan.approval_status === 'approved') {
+        card.append(renderVerificationForm(incidentId, action));
+      }
       section.append(card);
     });
     addList(section, 'Recommandations bloquées faute de preuves suffisantes', plan.blocked_recommendations, item => `${item.hypothesis_id} : ${item.reason}`);
     addList(section, 'Limites générales', plan.limitations, value => value);
+    parent.append(section);
+  }
+  function renderVerificationForm(incidentId, action) {
+    const form = node('form', undefined, 'verification-form');
+    form.dataset.actionId = action.action_id;
+    const interventionLabel = node('label', 'Intervention manuelle déclarée');
+    const intervention = node('input'); intervention.name = 'intervention'; intervention.required = true;
+    intervention.maxLength = 1000; intervention.placeholder = 'Décrivez l’intervention faite hors du système';
+    interventionLabel.append(intervention); form.append(interventionLabel);
+    const parameters = action.parameters;
+    let observationInput;
+    const observationLabel = node('label', parameters.metric ? `Nouvelle mesure ${parameters.metric.toUpperCase()} (%)` : parameters.parameter_type === 'network_latency' ? 'Nouvelle latence (ms)' : `La cible ${parameters.target_name} répond-elle ?`);
+    if (parameters.parameter_type === 'resource_review' || parameters.parameter_type === 'network_latency') {
+      observationInput = node('input'); observationInput.type = 'number'; observationInput.min = '0';
+      if (parameters.parameter_type === 'resource_review') observationInput.max = '100';
+      observationInput.step = 'any'; observationInput.required = true; observationInput.name = 'observation';
+    } else {
+      observationInput = node('select'); observationInput.name = 'observation';
+      for (const [value, label] of [['true', 'Oui, joignable'], ['false', 'Non joignable']]) {
+        const option = node('option', label); option.value = value; observationInput.append(option);
+      }
+    }
+    observationLabel.append(observationInput); form.append(observationLabel);
+    const submit = node('button', 'Enregistrer le suivi'); submit.type = 'submit'; form.append(submit);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      submitVerification(incidentId, action, form, submit);
+    });
+    return form;
+  }
+  function renderVerification(parent, item) {
+    const section = node('section', undefined, 'plan');
+    section.append(node('h3', 'Intervention manuelle et vérification'));
+    const reports = item.executed_actions || [];
+    if (!reports.length) {
+      section.append(node('p', 'Aucune intervention manuelle déclarée.', 'muted'));
+    } else {
+      addList(section, 'Interventions déclarées (non exécutées par le système)', reports, report =>
+        `${report.description} · déclaré par ${report.reported_by} · ${new Date(report.reported_at).toLocaleString('fr-FR')}`
+      );
+    }
+    const checks = item.verification_result?.records || [];
+    if (!checks.length) {
+      section.append(node('p', 'Aucune observation de suivi enregistrée.', 'muted'));
+    } else {
+      addList(section, 'Résultats de vérification', checks, check =>
+        `${check.status} · attendu : ${check.expected_condition} · observé : ${check.observed_condition} · incident résolu : non`
+      );
+    }
     parent.append(section);
   }
   function renderIncident(item) {
@@ -144,6 +199,7 @@
     addList(grid, `Hypothèses (${item.hypotheses?.length || 0})`, item.hypotheses, hypothesis => `${hypothesis.hypothesis_id} · confiance ${hypothesis.confidence}`);
     details.append(grid);
     renderPlan(details, item.proposed_remediation, item.incident_id);
+    renderVerification(details, item);
     details.append(node('p', item.final_status ? `Statut final : ${item.final_status}` : 'Statut final : non vérifié', 'muted'));
     card.append(details); return card;
   }
@@ -167,6 +223,35 @@
     } catch (error) {
       message.textContent = `${error.message}. Le plan n’a pas été modifié.`;
       controls.querySelectorAll('button').forEach(button => { button.disabled = false; });
+    }
+  }
+  async function submitVerification(incidentId, action, form, submit) {
+    const token = document.querySelector('#approval-token').value;
+    if (!token) { message.textContent = 'Saisissez le secret du réviseur pour enregistrer le suivi.'; return; }
+    const intervention = form.elements.intervention.value.trim();
+    const value = form.elements.observation.value;
+    let observation;
+    if (action.parameters.parameter_type === 'resource_review') {
+      observation = {observation_type:'resource_metric', metric:action.parameters.metric, value_percent:Number(value)};
+    } else if (action.parameters.parameter_type === 'network_reachability') {
+      observation = {observation_type:'network_reachability', target_name:action.parameters.target_name, reachable:value === 'true'};
+    } else {
+      observation = {observation_type:'network_latency', target_name:action.parameters.target_name, latency_ms:Number(value)};
+    }
+    submit.disabled = true; message.textContent = 'Vérification de l’observation de suivi…';
+    try {
+      const response = await fetch(`/api/v1/incidents/${encodeURIComponent(incidentId)}/verification`, {
+        method:'POST', headers:{'Content-Type':'application/json','X-Approval-Token':token},
+        body:JSON.stringify({action_id:action.action_id, reported_intervention:intervention, observation})
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || `Erreur API (${response.status})`);
+      document.querySelector('#approval-token').value = '';
+      message.textContent = `Suivi enregistré : ${result.status}. L’incident n’est pas marqué comme résolu.`;
+      await load();
+    } catch (error) {
+      message.textContent = `${error.message}. Le suivi n’a pas été enregistré.`;
+      submit.disabled = false;
     }
   }
   async function load() {

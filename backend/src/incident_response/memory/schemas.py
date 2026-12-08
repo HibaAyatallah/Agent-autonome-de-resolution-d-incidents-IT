@@ -15,6 +15,8 @@ class IncidentHistoryItem(BaseModel):
     findings: list[dict] = Field(default_factory=list)
     hypotheses: list[dict] = Field(default_factory=list)
     proposed_remediation: ProposedRemediationPlan | None = None
+    executed_actions: list[dict] = Field(default_factory=list)
+    verification_result: dict | None = None
     final_status: str | None = None
 
 

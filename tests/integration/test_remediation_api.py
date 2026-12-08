@@ -1,6 +1,9 @@
 import json
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from tempfile import TemporaryDirectory
+from threading import Barrier
 from unittest.mock import patch
 
 from fastapi import HTTPException
@@ -9,6 +12,7 @@ from incident_response.api.incident_routes import (
     diagnose_incident,
     get_incident_remediation_plan,
     list_incident_history,
+    verify_manual_intervention,
 )
 from incident_response.main import create_app
 from incident_response.memory.repository import IncidentMemoryRepository
@@ -22,6 +26,12 @@ from incident_response.remediation.models import (
     RemediationDecision,
     RemediationPlanStatus,
 )
+from incident_response.verification.models import (
+    ManualVerificationRequest,
+    VerificationStatus,
+)
+from sqlalchemy import event
+from sqlalchemy.orm import Session
 
 
 class RemediationApiTests(unittest.TestCase):
@@ -76,6 +86,9 @@ class RemediationApiTests(unittest.TestCase):
             )
             self.assertIn(
                 "/api/v1/incidents/{incident_id}/remediation-plan", create_app().openapi()["paths"]
+            )
+            self.assertIn(
+                "/api/v1/incidents/{incident_id}/verification", create_app().openapi()["paths"]
             )
 
     def test_dataset_alert_only_returns_insufficient_evidence_and_no_action(self) -> None:
@@ -221,6 +234,132 @@ class RemediationApiTests(unittest.TestCase):
             self.assertEqual(decision.approval_decided_by, "reviewer-b")
             self.assertEqual(decision.execution_status, ExecutionStatus.NOT_EXECUTED)
 
+    def test_simultaneous_decisions_allow_only_one_atomic_transition(self) -> None:
+        with TemporaryDirectory() as directory, self.repository(directory) as repository:
+            incident = IncidentInput(
+                origin=IncidentOrigin.MONITORING,
+                description="CPU usage alert",
+                monitoring_snapshot=simulate_snapshot(
+                    SystemMetrics(
+                        hostname="test-host",
+                        cpu_percent=97,
+                        ram_percent=40,
+                        ram_available_bytes=1000,
+                        disk_percent=50,
+                        disk_free_bytes=2000,
+                    )
+                ),
+            )
+            assessment = IncidentWorkflow(memory_repository=repository).run(incident)
+            barrier = Barrier(2)
+
+            def wait_until_both_have_read(session, instance) -> None:
+                if (
+                    session.get_bind() is repository.engine
+                    and getattr(instance, "incident_id", None) == str(incident.incident_id)
+                ):
+                    barrier.wait(timeout=10)
+
+            event.listen(Session, "loaded_as_persistent", wait_until_both_have_read)
+
+            def decide(value: ApprovalStatus) -> str:
+                try:
+                    repository.record_remediation_decision(
+                        str(incident.incident_id),
+                        decision=value,
+                        reviewer_id="reviewer-test",
+                        note=None,
+                        decided_at=datetime.now(UTC),
+                    )
+                    return "saved"
+                except ValueError:
+                    return "conflict"
+
+            try:
+                with ThreadPoolExecutor(max_workers=2) as executor:
+                    outcomes = list(
+                        executor.map(
+                            decide,
+                            [ApprovalStatus.APPROVED, ApprovalStatus.REJECTED],
+                        )
+                    )
+            finally:
+                event.remove(Session, "loaded_as_persistent", wait_until_both_have_read)
+
+            stored = repository.get_remediation_plan(str(incident.incident_id))
+            self.assertEqual(outcomes.count("saved"), 1)
+            self.assertEqual(outcomes.count("conflict"), 1)
+            self.assertIn(stored.approval_status, {ApprovalStatus.APPROVED, ApprovalStatus.REJECTED})
+            self.assertEqual(assessment.remediation_plan.execution_status, ExecutionStatus.NOT_EXECUTED)
+
+    def test_manual_intervention_verification_records_follow_up_without_resolving_incident(self) -> None:
+        token = "reviewer-token-that-is-long-enough-for-the-test"
+        with TemporaryDirectory() as directory, self.repository(directory) as repository:
+            workflow = IncidentWorkflow(memory_repository=repository)
+            incident = IncidentInput(
+                origin=IncidentOrigin.MONITORING,
+                description="CPU usage alert",
+                monitoring_snapshot=simulate_snapshot(
+                    SystemMetrics(
+                        hostname="test-host",
+                        cpu_percent=97,
+                        ram_percent=40,
+                        ram_available_bytes=1000,
+                        disk_percent=50,
+                        disk_free_bytes=2000,
+                    )
+                ),
+            )
+            with patch("incident_response.api.incident_routes.get_workflow", return_value=workflow):
+                assessment = diagnose_incident(incident)
+                with patch.dict(
+                    "os.environ",
+                    {
+                        "REMEDIATION_APPROVAL_TOKEN": token,
+                        "REMEDIATION_APPROVER_ID": "on-call-reviewer",
+                    },
+                ):
+                    decide_incident_remediation_plan(
+                        incident.incident_id,
+                        RemediationDecision(decision="approve"),
+                        approval_token=token,
+                    )
+                    request = ManualVerificationRequest(
+                        action_id=assessment.remediation_plan.actions[0].action_id,
+                        reported_intervention="L'opérateur indique avoir redémarré le service.",
+                        observation={
+                            "observation_type": "resource_metric",
+                            "metric": "cpu",
+                            "value_percent": 42,
+                        },
+                    )
+                    result = verify_manual_intervention(
+                        incident.incident_id,
+                        request,
+                        approval_token=token,
+                    )
+                # Re-diagnosing an existing ID refreshes the diagnosis but preserves
+                # previously reported actions and verification history.
+                with patch("incident_response.api.incident_routes.get_workflow", return_value=workflow):
+                    diagnose_incident(incident)
+
+            self.assertEqual(result.status, VerificationStatus.CONDITION_MET)
+            self.assertFalse(result.incident_resolved)
+            self.assertEqual(assessment.remediation_plan.execution_status, ExecutionStatus.NOT_EXECUTED)
+            with repository._session_factory() as session:
+                from incident_response.memory.models import IncidentMemoryRecord
+
+                stored = session.get(IncidentMemoryRecord, str(incident.incident_id))
+                self.assertIsNone(stored.final_status)
+                self.assertFalse(stored.executed_actions[0]["execution_confirmed_by_system"])
+                self.assertEqual(
+                    stored.verification_result["records"][0]["status"],
+                    VerificationStatus.CONDITION_MET.value,
+                )
+            history_item = repository.list_history().items[0]
+            self.assertEqual(len(history_item.executed_actions), 1)
+            self.assertEqual(len(history_item.verification_result["records"]), 1)
+
     def test_dashboard_renders_plan_fields_using_text_nodes(self) -> None:
         from pathlib import Path
 
@@ -236,6 +375,9 @@ class RemediationApiTests(unittest.TestCase):
         self.assertIn("el.textContent = text", source)
         self.assertIn("X-Approval-Token", source)
         self.assertIn("submitDecision(incidentId, decision, controls)", source)
+        self.assertIn("submitVerification(incidentId, action, form, submit)", source)
+        self.assertIn("renderVerification(details, item)", source)
+        self.assertIn("incident résolu : non", source)
         self.assertNotIn("localStorage", source)
         self.assertNotIn("sessionStorage", source)
 

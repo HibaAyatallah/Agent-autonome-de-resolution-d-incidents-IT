@@ -7,7 +7,7 @@ from fastapi import APIRouter, Header, HTTPException, Query
 from pydantic import ValidationError
 from pydantic_settings.exceptions import SettingsError
 
-from incident_response.memory.repository import IncidentMemoryRepository
+from incident_response.memory.repository import IncidentMemoryRepository, sanitize_memory_text
 from incident_response.memory.schemas import IncidentHistoryResponse
 from incident_response.orchestration.models import IncidentAssessment, IncidentInput
 from incident_response.orchestration.workflow import IncidentWorkflow
@@ -17,6 +17,8 @@ from incident_response.remediation.models import (
     RemediationDecision,
 )
 from incident_response.remediation.settings import RemediationApprovalSettings
+from incident_response.verification.models import ManualVerificationRequest, VerificationResult
+from incident_response.verification.service import IncidentVerifier
 
 router = APIRouter()
 workflow: IncidentWorkflow | None = None
@@ -35,6 +37,37 @@ def get_workflow() -> IncidentWorkflow:
 @router.post("/diagnose", response_model=IncidentAssessment, tags=["incidents"])
 def diagnose_incident(incident: IncidentInput) -> IncidentAssessment:
     return get_workflow().run(incident)
+
+
+def _authenticate_reviewer(approval_token: str | None) -> str:
+    try:
+        settings = RemediationApprovalSettings()
+    except (SettingsError, ValidationError) as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Reviewer credentials are invalid or unavailable.",
+        ) from exc
+
+    reviewers = getattr(settings, "reviewers", [])
+    authenticated_reviewer: str | None = None
+    if reviewers:
+        if approval_token is not None:
+            for reviewer in reviewers:
+                if hmac.compare_digest(approval_token, reviewer.token.get_secret_value()):
+                    authenticated_reviewer = reviewer.reviewer_id
+    else:
+        expected_token = settings.token.get_secret_value()
+        if len(expected_token) < 32 or not settings.reviewer_id:
+            raise HTTPException(
+                status_code=503,
+                detail="Reviewer credentials are not configured.",
+            )
+        if approval_token is not None and hmac.compare_digest(approval_token, expected_token):
+            authenticated_reviewer = settings.reviewer_id
+
+    if authenticated_reviewer is None:
+        raise HTTPException(status_code=401, detail="Invalid reviewer credentials.")
+    return authenticated_reviewer
 
 
 @router.get(
@@ -64,41 +97,7 @@ def decide_incident_remediation_plan(
     request: RemediationDecision,
     approval_token: str | None = Header(default=None, alias="X-Approval-Token"),
 ) -> ProposedRemediationPlan:
-    try:
-        settings = RemediationApprovalSettings()
-    except (SettingsError, ValidationError) as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="Human decision recording is disabled because reviewer credentials are invalid.",
-        ) from exc
-
-    reviewers = getattr(settings, "reviewers", [])
-    authenticated_reviewer: str | None = None
-    if reviewers:
-        if approval_token is not None:
-            for reviewer in reviewers:
-                matches = hmac.compare_digest(
-                    approval_token,
-                    reviewer.token.get_secret_value(),
-                )
-                if matches:
-                    authenticated_reviewer = reviewer.reviewer_id
-    else:
-        expected_token = settings.token.get_secret_value()
-        if len(expected_token) >= 32 and settings.reviewer_id:
-            if approval_token is not None and hmac.compare_digest(approval_token, expected_token):
-                authenticated_reviewer = settings.reviewer_id
-        else:
-            raise HTTPException(
-                status_code=503,
-                detail="Human decision recording is disabled until reviewer credentials are configured.",
-            )
-
-    if authenticated_reviewer is None:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid reviewer credentials.",
-        )
+    authenticated_reviewer = _authenticate_reviewer(approval_token)
 
     repository = get_workflow().memory_repository
     if repository is None:
@@ -119,6 +118,54 @@ def decide_incident_remediation_plan(
             status_code=404, detail="No remediation plan is stored for this incident."
         )
     return plan
+
+
+@router.post(
+    "/{incident_id}/verification",
+    response_model=VerificationResult,
+    tags=["incidents"],
+)
+def verify_manual_intervention(
+    incident_id: UUID,
+    request: ManualVerificationRequest,
+    approval_token: str | None = Header(default=None, alias="X-Approval-Token"),
+) -> VerificationResult:
+    reviewer_id = _authenticate_reviewer(approval_token)
+    repository = get_workflow().memory_repository
+    if repository is None:
+        raise HTTPException(status_code=503, detail="Incident memory is not configured.")
+    plan = repository.get_remediation_plan(str(incident_id))
+    if plan is None:
+        raise HTTPException(status_code=404, detail="No remediation plan is stored for this incident.")
+    try:
+        safe_request = request.model_copy(
+            update={"reported_intervention": sanitize_memory_text(request.reported_intervention)}
+        )
+        result = IncidentVerifier().verify(plan, safe_request, reviewer_id=reviewer_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    recorded_at = datetime.now(UTC)
+    reported_action = {
+        "record_type": "human_reported_intervention",
+        "action_id": request.action_id,
+        "reported_by": reviewer_id,
+        "reported_at": recorded_at.isoformat(),
+        "description": safe_request.reported_intervention,
+        "execution_confirmed_by_system": False,
+    }
+    try:
+        saved = repository.record_manual_verification(
+            str(incident_id),
+            result=result.model_dump(mode="json"),
+            reported_action=reported_action,
+            recorded_at=recorded_at,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if not saved:
+        raise HTTPException(status_code=404, detail="Incident record was not found.")
+    return result
 
 
 @router.get("/history", response_model=IncidentHistoryResponse, tags=["incidents"])

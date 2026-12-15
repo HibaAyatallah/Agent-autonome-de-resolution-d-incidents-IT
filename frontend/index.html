@@ -1,281 +1,40 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101820">
-  <title>Historique des incidents · AIOps</title>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d18">
+  <title>Operations Center · AIOps</title>
   <style>
-    :root { color-scheme: dark; --bg:#101820; --panel:#182630; --line:#2b3d48; --muted:#a7b7c0; --text:#f2f6f7; --accent:#66dfc2; }
-    * { box-sizing:border-box; }
-    body { margin:0; background:radial-gradient(ellipse at 85% 0,#183b3a 0,transparent 35%),var(--bg); color:var(--text); font:15px/1.5 system-ui,sans-serif; }
-    main { max-width:1120px; margin:auto; padding:40px 22px 60px; }
-    header { display:flex; justify-content:space-between; gap:24px; align-items:flex-end; margin-bottom:26px; }
-    .eyebrow { color:var(--accent); font-size:12px; font-weight:700; letter-spacing:.13em; text-transform:uppercase; }
-    h1 { margin:6px 0; font-size:clamp(28px,5vw,42px); letter-spacing:-.04em; }
-    .muted { color:var(--muted); }
-    .count { border:1px solid var(--line); border-radius:14px; padding:12px 16px; min-width:135px; background:#142129; }
-    .count strong { display:block; font-size:24px; color:var(--accent); }
-    .filters { display:grid; grid-template-columns:minmax(200px,1fr) 170px 180px auto; gap:10px; padding:14px; background:var(--panel); border:1px solid var(--line); border-radius:16px; margin-bottom:16px; }
-    input,select,button { background:#101b22; color:var(--text); border:1px solid var(--line); border-radius:9px; padding:11px 12px; font:inherit; }
-    button { cursor:pointer; background:var(--accent); border-color:var(--accent); color:#09211e; font-weight:700; }
-    button:disabled { opacity:.45; cursor:not-allowed; }
-    #message { min-height:26px; color:var(--muted); }
-    .list { display:grid; gap:12px; }
-    article { background:linear-gradient(145deg,#1b2b35,#16232c); border:1px solid var(--line); border-radius:14px; padding:18px; }
-    .top { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; align-items:center; }
-    .badges { display:flex; flex-wrap:wrap; gap:7px; }
-    .badge { border:1px solid #3c515c; border-radius:999px; padding:3px 9px; color:#c8d6dc; font-size:12px; }
-    .priority { font-weight:800; }
-    .priority.P1 { color:#ff8b87; } .priority.P2 { color:#ffbf69; } .priority.P3 { color:var(--accent); }
-    article h2 { font-size:17px; margin:13px 0 5px; }
-    article p { margin:5px 0; }
-    details { border-top:1px solid var(--line); margin-top:13px; padding-top:11px; }
-    summary { color:var(--accent); cursor:pointer; }
-    .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:12px; }
-    ul { padding-left:20px; margin:6px 0; } li { margin:3px 0; }
-    .pager { display:flex; justify-content:center; align-items:center; gap:14px; margin-top:20px; }
-    .pager button { min-width:94px; }
-    .note { margin-top:22px; border-left:3px solid var(--accent); padding:10px 14px; background:#142129; color:var(--muted); font-size:13px; }
-    .plan { border-top:1px solid var(--line); margin-top:14px; padding-top:12px; }
-    .plan-action { border:1px solid var(--line); border-radius:10px; padding:12px; margin:10px 0; background:#142129; }
-    .plan-action h4 { margin:0 0 7px; }
-    .risk { color:#ffbf69; font-weight:700; }
-    .approval-bar { display:grid; grid-template-columns:minmax(180px,1fr) minmax(180px,1fr) auto; gap:10px; align-items:end; padding:14px; background:var(--panel); border:1px solid var(--line); border-radius:16px; margin-bottom:16px; }
-    .approval-bar label { display:grid; gap:5px; color:var(--muted); font-size:13px; }
-    .decision-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-    .decision-actions .reject { background:#ffbf69; border-color:#ffbf69; }
-    .verification-form { display:grid; grid-template-columns:minmax(200px,1fr) minmax(160px,220px) auto; gap:9px; align-items:end; margin-top:12px; }
-    .verification-form label { display:grid; gap:4px; color:var(--muted); font-size:12px; }
-    .verification-form button { grid-column:auto; }
-    @media(max-width:720px) { header { align-items:flex-start; flex-direction:column; } .filters { grid-template-columns:1fr 1fr; } .filters input { grid-column:1/-1; } .detail-grid { grid-template-columns:1fr; } }
-    @media(max-width:720px) { .approval-bar,.verification-form { grid-template-columns:1fr; } }
+    :root{color-scheme:dark;--bg:#090d18;--panel:#111827;--panel2:#151e30;--line:#263148;--muted:#8996ad;--text:#ecf2ff;--purple:#9d7cff;--cyan:#54d9ed;--green:#5ee0b0;--amber:#ffc36b;--red:#ff7189}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% -15%,#24204d 0,transparent 38%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit;color:inherit;background:#0d1422;border:1px solid var(--line);border-radius:9px;padding:10px 12px}button{cursor:pointer;background:linear-gradient(110deg,#815dea,#6259d7);border:0;font-weight:650}button:disabled{opacity:.45;cursor:not-allowed}.shell{display:grid;grid-template-columns:245px 1fr;min-height:100vh}.side{border-right:1px solid var(--line);padding:24px 16px;background:#0b111ddd}.brand{display:flex;align-items:center;gap:11px;padding:3px 9px 26px;font-weight:750;font-size:16px}.brand i{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:linear-gradient(140deg,var(--purple),#42c8e5);font-style:normal;color:#0a1020}.label{padding:14px 10px 7px;color:#65728b;text-transform:uppercase;letter-spacing:.13em;font-size:10px;font-weight:800}.nav{display:grid;gap:4px}.nav button{background:transparent;border:1px solid transparent;text-align:left;color:#aab6ca;font-weight:550}.nav button.active,.nav button:hover{background:#181d34;border-color:#302b58;color:white}.nav b{display:inline-block;width:25px;color:var(--purple)}.side-foot{position:sticky;top:calc(100vh - 90px);margin:34px 8px 0;color:var(--muted);font-size:12px}.main{min-width:0;padding:28px clamp(18px,3vw,42px) 50px;max-width:1700px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:25px}.eyebrow{color:var(--cyan);text-transform:uppercase;letter-spacing:.14em;font-size:10px;font-weight:800}.top h1{font-size:27px;letter-spacing:-.04em;margin:4px 0}.sub,.muted{color:var(--muted)}.actions{display:flex;gap:9px;align-items:center}.status-live{color:var(--green);font-size:12px}.grid{display:grid;gap:14px}.kpis{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:16px}.card{background:linear-gradient(145deg,#141d2c,#101725);border:1px solid var(--line);border-radius:14px;padding:17px;box-shadow:0 12px 30px #0002}.kpi-label{color:var(--muted);font-size:12px}.kpi{font-size:28px;letter-spacing:-.04em;font-weight:760;margin:8px 0}.kpi-foot{font-size:11px;color:#74819a}.two{grid-template-columns:1.2fr .8fr}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.section-head h2{font-size:15px;margin:0}.section-head span{font-size:11px;color:var(--muted)}.bars{display:grid;gap:13px}.barrow{display:grid;grid-template-columns:95px 1fr 36px;gap:10px;align-items:center;font-size:12px;color:#bdc9dc}.bar{height:8px;border-radius:20px;background:#202a3b;overflow:hidden}.bar i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,var(--purple),var(--cyan))}.list{display:grid;gap:9px}.row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid #222c3e}.row:last-child{border:0}.row strong{font-size:12px}.pill{display:inline-flex;border:1px solid #35415a;border-radius:99px;padding:3px 8px;font-size:10px;color:#b6c4db;white-space:nowrap}.p1,.critical{color:var(--red);border-color:#71364b}.p2,.warning{color:var(--amber);border-color:#705334}.ok{color:var(--green)}.filters{display:grid;grid-template-columns:minmax(200px,1fr) 150px 150px auto;gap:9px;margin-bottom:14px}.incident{margin-bottom:10px}.inc-top{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}.inc-top h3{margin:0 0 5px;font-size:14px}.inc-meta{font-size:11px;color:var(--muted)}details{border-top:1px solid var(--line);margin-top:13px;padding-top:11px}summary{cursor:pointer;color:var(--cyan)}.detail{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:12px}.detail h4{font-size:12px;margin:0 0 7px}.detail ul{padding-left:18px;margin:0;color:#b2bfd3;font-size:12px}.detail li{margin:4px 0}.form{display:grid;gap:10px}.form label{display:grid;gap:5px;color:var(--muted);font-size:12px}.form textarea{min-height:90px;resize:vertical}.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}.agent-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.agent{position:relative;overflow:hidden}.agent:before{content:"";position:absolute;right:-30px;top:-45px;width:90px;height:90px;background:#8f70ff1c;filter:blur(18px);border-radius:50%}.agent h3{font-size:13px;margin:0 0 8px}.diagram{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;align-items:center}.node{border:1px solid #394266;background:#151a31;border-radius:11px;padding:11px;text-align:center;font-size:11px}.arrow{text-align:center;color:var(--cyan);font-size:18px}.notice{border-left:2px solid var(--amber);padding:9px 12px;background:#ffc36b0b;color:#c6b99d;font-size:11px;margin-top:12px}.empty{padding:30px;text-align:center;color:var(--muted)}.pager{display:flex;justify-content:center;align-items:center;gap:12px;margin:14px}.token{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;margin-bottom:14px}.token label{display:grid;gap:5px;color:var(--muted);font-size:11px}.hidden{display:none!important}.msg{min-height:20px;color:var(--cyan);font-size:12px;margin:6px 0}@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.agent-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:760px){.shell{grid-template-columns:1fr}.side{position:static;border-right:0;border-bottom:1px solid var(--line);padding:12px}.brand{padding-bottom:8px}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap}.label,.side-foot{display:none}.main{padding:20px 14px}.top{align-items:flex-start;flex-direction:column}.kpis{grid-template-columns:repeat(2,1fr)}.two,.three{grid-template-columns:1fr}.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}.agent-grid{grid-template-columns:1fr 1fr}.detail{grid-template-columns:1fr}.diagram{grid-template-columns:1fr 1fr}.token{grid-template-columns:1fr}}
   </style>
 </head>
-<body>
-<main>
-  <header>
-    <div><div class="eyebrow">AI incident response · mémoire</div><h1>Historique des incidents</h1><div class="muted">Consultez les diagnostics enregistrés et leurs éléments de preuve.</div></div>
-    <div class="count"><strong id="total">—</strong><span class="muted">diagnostic(s)</span></div>
-  </header>
-  <form class="filters" id="filters">
-    <input id="q" type="search" maxlength="200" placeholder="Rechercher dans les incidents…" aria-label="Rechercher">
-    <select id="priority" aria-label="Filtrer par priorité"><option value="">Toutes priorités</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option><option value="UNASSESSED">Non évaluée</option></select>
-    <select id="category" aria-label="Filtrer par catégorie"><option value="">Toutes catégories</option><option value="logs">Logs</option><option value="system">Système</option><option value="network">Réseau</option><option value="security">Sécurité</option><option value="general">Général</option></select>
-    <button type="submit">Filtrer</button>
-  </form>
-  <section class="approval-bar" aria-label="Validation des plans">
-    <label for="approval-token">Secret de validation
-      <input id="approval-token" type="password" autocomplete="off" placeholder="Secret configuré côté serveur">
-    </label>
-    <label for="approval-note">Note facultative pour la décision
-      <input id="approval-note" type="text" maxlength="1000" placeholder="Motif ou commentaire">
-    </label>
-    <span class="muted">Utilisé uniquement en mémoire de cette page; jamais enregistré dans le navigateur.</span>
-  </section>
-  <div id="message" role="status"></div>
-  <section class="list" id="list" aria-live="polite"></section>
-  <nav class="pager" aria-label="Pagination"><button id="previous">Précédent</button><span class="muted" id="page"></span><button id="next">Suivant</button></nav>
-  <aside class="note">Les cas similaires et les hypothèses sont des aides au diagnostic. Une résolution n’est confirmée qu’après une vérification réelle ; les alertes du dataset ne prouvent pas qu’une intervention a réussi.</aside>
-</main>
+<body><div class="shell"><aside class="side"><div class="brand"><i>✳</i><span>northstar <small style="color:#8996ad;font-weight:500">AIOps</small></span></div><div class="label">Workspace</div><nav class="nav" id="nav"><button data-view="overview" class="active"><b>◫</b>Vue d’ensemble</button><button data-view="incidents"><b>◉</b>Incidents</button><button data-view="agents"><b>⌘</b>Centre agents</button><button data-view="investigation"><b>⌕</b>Investigation</button><button data-view="remediation"><b>⛨</b>Remédiation</button><button data-view="verification"><b>✓</b>Vérification</button><button data-view="analytics"><b>▥</b>Analytique</button></nav><div class="side-foot">Plateforme d’investigation contrôlée<br><span>Approvals never execute actions</span></div></aside><main class="main"><header class="top"><div><div class="eyebrow">IT operations intelligence</div><h1 id="title">Centre des opérations</h1><div class="sub" id="subtitle">Signaux, investigations et décisions humaines réunis.</div></div><div class="actions"><span class="status-live" id="api-status">● API connected</span><button id="refresh">Actualiser</button></div></header><div id="message" class="msg" role="status"></div><div id="content"></div></main></div>
 <script>
-  const pageSize = 20;
-  let offset = 0;
-  const list = document.querySelector('#list');
-  const message = document.querySelector('#message');
-  function node(tag, text, className) { const el = document.createElement(tag); if (text !== undefined) el.textContent = text; if (className) el.className = className; return el; }
-  function addList(parent, title, values, render) {
-    parent.append(node('h3', title));
-    if (!values?.length) { parent.append(node('p', 'Aucun élément enregistré.', 'muted')); return; }
-    const ul = node('ul'); values.forEach(value => { const li = node('li'); li.append(render(value)); ul.append(li); }); parent.append(ul);
-  }
-  function renderPlan(parent, plan, incidentId) {
-    const section = node('section', undefined, 'plan');
-    section.append(node('h3', 'Plan de remédiation proposé'));
-    if (!plan) {
-      section.append(node('p', 'Aucun plan n’est enregistré pour ce diagnostic.', 'muted'));
-      parent.append(section); return;
-    }
-    section.append(node('p', `État : ${plan.status} · Approbation : ${plan.approval_status} · Exécution : ${plan.execution_status}`, 'muted'));
-    if (plan.approval_decided_at) {
-      section.append(node('p', `Décision enregistrée le ${new Date(plan.approval_decided_at).toLocaleString('fr-FR')} par ${plan.approval_decided_by || 'réviseur configuré'}.`, 'muted'));
-      if (plan.approval_note) section.append(node('p', `Note du réviseur : ${plan.approval_note}`, 'muted'));
-    }
-    if (plan.approval_status === 'pending_approval' && (plan.actions || []).length) {
-      const controls = node('div', undefined, 'decision-actions');
-      const approve = node('button', 'Approuver le plan');
-      const reject = node('button', 'Refuser le plan', 'reject');
-      for (const [button, decision] of [[approve, 'approve'], [reject, 'reject']]) {
-        button.type = 'button';
-        button.addEventListener('click', () => submitDecision(incidentId, decision, controls));
-      }
-      controls.append(approve, reject);
-      section.append(controls);
-    }
-    section.append(node('p', plan.summary));
-    (plan.actions || []).forEach(action => {
-      const card = node('div', undefined, 'plan-action');
-      card.append(node('h4', action.title));
-      card.append(node('p', `Hypothèse liée : ${action.hypothesis_id}`));
-      card.append(node('p', action.description));
-      card.append(node('p', `Lien avec les preuves : ${action.rationale}`));
-      card.append(node('p', `Paramètres autorisés : ${JSON.stringify(action.parameters)}`));
-      card.append(node('p', `Risque ${action.risk_level} · ${action.risk_explanation}`, 'risk'));
-      card.append(node('p', action.approval_required ? `Validation humaine : ${plan.approval_status}. Aucune action exécutée.` : 'Validation non requise.'));
-      addList(card, 'Preuves associées', action.evidence, item => `${item.agent_id} · ${item.finding_code} · ${item.source}.${item.field} = ${item.value ?? 'non disponible'}${item.unit ? ` ${item.unit}` : ''}`);
-      addList(card, 'Limites', action.limitations, value => value);
-      if (plan.approval_status === 'approved') {
-        card.append(renderVerificationForm(incidentId, action));
-      }
-      section.append(card);
-    });
-    addList(section, 'Recommandations bloquées faute de preuves suffisantes', plan.blocked_recommendations, item => `${item.hypothesis_id} : ${item.reason}`);
-    addList(section, 'Limites générales', plan.limitations, value => value);
-    parent.append(section);
-  }
-  function renderVerificationForm(incidentId, action) {
-    const form = node('form', undefined, 'verification-form');
-    form.dataset.actionId = action.action_id;
-    const interventionLabel = node('label', 'Intervention manuelle déclarée');
-    const intervention = node('input'); intervention.name = 'intervention'; intervention.required = true;
-    intervention.maxLength = 1000; intervention.placeholder = 'Décrivez l’intervention faite hors du système';
-    interventionLabel.append(intervention); form.append(interventionLabel);
-    const parameters = action.parameters;
-    let observationInput;
-    const observationLabel = node('label', parameters.metric ? `Nouvelle mesure ${parameters.metric.toUpperCase()} (%)` : parameters.parameter_type === 'network_latency' ? 'Nouvelle latence (ms)' : `La cible ${parameters.target_name} répond-elle ?`);
-    if (parameters.parameter_type === 'resource_review' || parameters.parameter_type === 'network_latency') {
-      observationInput = node('input'); observationInput.type = 'number'; observationInput.min = '0';
-      if (parameters.parameter_type === 'resource_review') observationInput.max = '100';
-      observationInput.step = 'any'; observationInput.required = true; observationInput.name = 'observation';
-    } else {
-      observationInput = node('select'); observationInput.name = 'observation';
-      for (const [value, label] of [['true', 'Oui, joignable'], ['false', 'Non joignable']]) {
-        const option = node('option', label); option.value = value; observationInput.append(option);
-      }
-    }
-    observationLabel.append(observationInput); form.append(observationLabel);
-    const submit = node('button', 'Enregistrer le suivi'); submit.type = 'submit'; form.append(submit);
-    form.addEventListener('submit', event => {
-      event.preventDefault();
-      submitVerification(incidentId, action, form, submit);
-    });
-    return form;
-  }
-  function renderVerification(parent, item) {
-    const section = node('section', undefined, 'plan');
-    section.append(node('h3', 'Intervention manuelle et vérification'));
-    const reports = item.executed_actions || [];
-    if (!reports.length) {
-      section.append(node('p', 'Aucune intervention manuelle déclarée.', 'muted'));
-    } else {
-      addList(section, 'Interventions déclarées (non exécutées par le système)', reports, report =>
-        `${report.description} · déclaré par ${report.reported_by} · ${new Date(report.reported_at).toLocaleString('fr-FR')}`
-      );
-    }
-    const checks = item.verification_result?.records || [];
-    if (!checks.length) {
-      section.append(node('p', 'Aucune observation de suivi enregistrée.', 'muted'));
-    } else {
-      addList(section, 'Résultats de vérification', checks, check =>
-        `${check.status} · attendu : ${check.expected_condition} · observé : ${check.observed_condition} · incident résolu : non`
-      );
-    }
-    parent.append(section);
-  }
-  function renderIncident(item) {
-    const card = node('article');
-    const top = node('div', undefined, 'top');
-    const badges = node('div', undefined, 'badges');
-    badges.append(node('span', item.origin, 'badge'), node('span', item.workflow_status, 'badge'));
-    (item.categories || []).forEach(category => badges.append(node('span', category, 'badge')));
-    const priority = node('span', item.priority, `priority ${item.priority}`);
-    top.append(badges, priority); card.append(top);
-    card.append(node('h2', item.description || 'Incident sans description'));
-    card.append(node('p', item.diagnosis_summary, 'muted'));
-    card.append(node('small', `${new Date(item.created_at).toLocaleString('fr-FR')} · ${item.incident_id}`, 'muted'));
-    const details = node('details'); details.append(node('summary', 'Voir constats, hypothèses et plan'));
-    const grid = node('div', undefined, 'detail-grid');
-    addList(grid, `Constats (${item.findings?.length || 0})`, item.findings, finding => `${finding.severity} · ${finding.finding_code} · ${finding.agent_id}`);
-    addList(grid, `Hypothèses (${item.hypotheses?.length || 0})`, item.hypotheses, hypothesis => `${hypothesis.hypothesis_id} · confiance ${hypothesis.confidence}`);
-    details.append(grid);
-    renderPlan(details, item.proposed_remediation, item.incident_id);
-    renderVerification(details, item);
-    details.append(node('p', item.final_status ? `Statut final : ${item.final_status}` : 'Statut final : non vérifié', 'muted'));
-    card.append(details); return card;
-  }
-  async function submitDecision(incidentId, decision, controls) {
-    const token = document.querySelector('#approval-token').value;
-    if (!token) { message.textContent = 'Saisissez le secret de validation pour enregistrer une décision.'; return; }
-    controls.querySelectorAll('button').forEach(button => { button.disabled = true; });
-    message.textContent = 'Enregistrement de la décision…';
-    try {
-      const response = await fetch(`/api/v1/incidents/${encodeURIComponent(incidentId)}/remediation-plan/decision`, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json', 'X-Approval-Token': token},
-        body: JSON.stringify({decision, note: document.querySelector('#approval-note').value.trim() || null})
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.detail || `Erreur API (${response.status})`);
-      document.querySelector('#approval-token').value = '';
-      document.querySelector('#approval-note').value = '';
-      message.textContent = `Décision « ${result.approval_status} » enregistrée. Aucune action n’a été exécutée.`;
-      await load();
-    } catch (error) {
-      message.textContent = `${error.message}. Le plan n’a pas été modifié.`;
-      controls.querySelectorAll('button').forEach(button => { button.disabled = false; });
-    }
-  }
-  async function submitVerification(incidentId, action, form, submit) {
-    const token = document.querySelector('#approval-token').value;
-    if (!token) { message.textContent = 'Saisissez le secret du réviseur pour enregistrer le suivi.'; return; }
-    const intervention = form.elements.intervention.value.trim();
-    const value = form.elements.observation.value;
-    let observation;
-    if (action.parameters.parameter_type === 'resource_review') {
-      observation = {observation_type:'resource_metric', metric:action.parameters.metric, value_percent:Number(value)};
-    } else if (action.parameters.parameter_type === 'network_reachability') {
-      observation = {observation_type:'network_reachability', target_name:action.parameters.target_name, reachable:value === 'true'};
-    } else {
-      observation = {observation_type:'network_latency', target_name:action.parameters.target_name, latency_ms:Number(value)};
-    }
-    submit.disabled = true; message.textContent = 'Vérification de l’observation de suivi…';
-    try {
-      const response = await fetch(`/api/v1/incidents/${encodeURIComponent(incidentId)}/verification`, {
-        method:'POST', headers:{'Content-Type':'application/json','X-Approval-Token':token},
-        body:JSON.stringify({action_id:action.action_id, reported_intervention:intervention, observation})
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.detail || `Erreur API (${response.status})`);
-      document.querySelector('#approval-token').value = '';
-      message.textContent = `Suivi enregistré : ${result.status}. L’incident n’est pas marqué comme résolu.`;
-      await load();
-    } catch (error) {
-      message.textContent = `${error.message}. Le suivi n’a pas été enregistré.`;
-      submit.disabled = false;
-    }
-  }
-  async function load() {
-    message.textContent = 'Chargement…'; list.replaceChildren();
-    const params = new URLSearchParams({limit: String(pageSize), offset: String(offset)});
-    for (const id of ['q', 'priority', 'category']) { const value = document.getElementById(id).value.trim(); if (value) params.set(id === 'q' ? 'q' : id, value); }
-    try {
-      const response = await fetch(`/api/v1/incidents/history?${params}`);
-      if (!response.ok) throw new Error(`Erreur API (${response.status})`);
-      const data = await response.json();
-      document.querySelector('#total').textContent = data.total;
-      data.items.forEach(item => list.append(renderIncident(item)));
-      message.textContent = data.total ? '' : 'Aucun diagnostic enregistré pour ces filtres.';
-      const current = data.total ? Math.floor(offset / pageSize) + 1 : 0;
-      const pages = Math.ceil(data.total / pageSize);
-      document.querySelector('#page').textContent = `${current} / ${pages}`;
-      document.querySelector('#previous').disabled = offset === 0;
-      document.querySelector('#next').disabled = offset + pageSize >= data.total;
-    } catch (error) { message.textContent = `${error.message}. Vérifiez que l’API est démarrée.`; }
-  }
-  document.querySelector('#filters').addEventListener('submit', event => { event.preventDefault(); offset = 0; load(); });
-  document.querySelector('#previous').addEventListener('click', () => { offset = Math.max(0, offset - pageSize); load(); });
-  document.querySelector('#next').addEventListener('click', () => { offset += pageSize; load(); });
-  load();
-</script>
-</body>
-</html>
+const API='/api/v1',names={overview:'Centre des opérations',incidents:'Gestion des incidents',agents:'Centre multi-agents',investigation:'Espace d’investigation',remediation:'Centre de remédiation',verification:'Centre de vérification',analytics:'Historique & analytique'};let view='overview',data={items:[],total:0},page=0,selected=null,monitoring=null;const $=s=>document.querySelector(s),el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};function esc(x){return String(x??'—')}async function req(path,options={}){const r=await fetch(API+path,options);let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||`API ${r.status}`);return d}function setMessage(x){$('#message').textContent=x||''}function card(title,body,meta=''){const c=el('section',undefined,'card');const h=el('div',undefined,'section-head');h.append(el('h2',title),el('span',meta));c.append(h,body);return c}function metric(label,value,foot){const c=el('div',undefined,'card');c.append(el('div',label,'kpi-label'),el('div',value,'kpi'),el('div',foot,'kpi-foot'));return c}function bars(obj){const d=el('div',undefined,'bars'),max=Math.max(1,...Object.values(obj||{}));for(const [k,v] of Object.entries(obj||{})){const row=el('div',undefined,'barrow'),b=el('div',undefined,'bar'),i=el('i');i.style.width=`${Math.max(2,v/max*100)}%`;b.append(i);row.append(el('span',k),b,el('b',v));d.append(row)}if(!Object.keys(obj||{}).length)d.append(el('div','Aucune donnée enregistrée.','empty'));return d}function shortdate(s){return s?new Date(s).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'—'}function renderOverview(a){const root=el('div'),k=el('div',undefined,'grid kpis');k.append(metric('Diagnostics mémorisés',a.total,'Tous les enregistrements persistés'),metric('Priorité P1',a.priorities?.P1||0,'Échantillon récent'),metric('En investigation',data.items.filter(x=>['received','diagnosing'].includes(x.workflow_status)).length,'État workflow observé'),metric('Approbations en attente',a.pending_approvals,'Plans proposés uniquement'),metric('Résolutions vérifiées',a.verified_resolved,'Preuve backend explicite requise'));root.append(k);const mid=el('div',undefined,'grid two');mid.append(card('Répartition par priorité',bars(a.priorities),`Derniers ${a.sample_size||0} dossiers`),card('Catégories observées',bars(a.categories),'Comptage issu des dossiers'));root.append(mid);const recent=el('div',undefined,'list');data.items.slice(0,6).forEach(x=>recent.append(incidentRow(x)));root.append(card('Activité récente',recent,'Historique persistant'));if(a.limitations?.length){const n=el('div',a.limitations.join(' '),'notice');root.append(n)}const form=createForm();root.append(card('Nouvelle investigation',form,'Diagnostic réel via POST /diagnose'));return root}function incidentRow(x){const r=el('div',undefined,'row'),l=el('div'),title=el('strong',x.description);l.append(title,el('div',`${x.categories?.join(' · ')||'Non classé'} · ${shortdate(x.created_at)}`,'inc-meta'));const p=el('span',x.priority,`pill ${x.priority==='P1'?'p1':''}`);r.append(l,p);r.addEventListener('click',()=>{selected=x;switchView('investigation')});r.style.cursor='pointer';return r}function renderIncident(x){const a=el('article',undefined,'card incident'),top=el('div',undefined,'inc-top'),left=el('div');left.append(el('h3',x.description));left.append(el('div',`${x.incident_id} · ${x.origin} · ${shortdate(x.created_at)}`,'inc-meta'));const badges=el('div',undefined,'actions');badges.append(el('span',x.priority,`pill ${x.priority==='P1'?'p1':''}`),el('span',x.workflow_status,'pill'));top.append(left,badges);a.append(top);const d=el('details'),s=el('summary','Ouvrir le dossier, observations et hypothèses'),g=el('div',undefined,'detail'),find=el('div'),hyp=el('div');find.append(el('h4','Constats structurés'));const ul=el('ul');(x.findings||[]).forEach(f=>ul.append(el('li',`${f.severity} · ${f.finding_code} · ${f.agent_id}`)));find.append(ul);hyp.append(el('h4','Hypothèses non confirmées'));const ul2=el('ul');(x.hypotheses||[]).forEach(h=>ul2.append(el('li',`${h.hypothesis_id} · confiance ${h.confidence}`)));hyp.append(ul2);g.append(find,hyp);d.append(s,g);if(x.proposed_remediation)d.append(renderPlan(x));if(x.verification_result)d.append(el('p',`Vérification: ${JSON.stringify(x.verification_result)}`,'muted'));a.append(d);a.addEventListener('click',()=>selected=x);return a}function createForm(){const f=el('form',undefined,'form'),desc=el('textarea');desc.required=true;desc.maxLength=2000;desc.placeholder='Décrivez le signal, son impact et le contexte connu';const origin=el('select');['user','monitoring','dataset','simulation'].forEach(v=>{const o=el('option',v);o.value=v;origin.append(o)});const row=el('div',undefined,'split'),lab1=el('label','Description'),lab2=el('label','Origine');lab1.append(desc);lab2.append(origin);row.append(lab1,lab2);const submit=el('button','Lancer le diagnostic');submit.type='submit';f.append(row,submit);f.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;setMessage('Exécution des agents…');try{const a=await req('/incidents/diagnose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({description:desc.value.trim(),origin:origin.value})});setMessage(`Diagnostic ${a.incident_id} mémorisé. Les hypothèses restent à confirmer.`);selected={incident_id:a.incident_id,description:a.description,origin:a.origin,priority:a.priority,workflow_status:a.status,categories:a.categories,findings:Object.entries(a.agent_reports).flatMap(([agent_id,r])=>r.findings.map(f=>({agent_id,finding_code:f.code,severity:f.severity}))),hypotheses:a.reasoning.hypotheses,proposed_remediation:a.remediation_plan,agent_reports:a.agent_reports,reasoning:a.reasoning,events:a.events};await refresh();switchView('investigation')}catch(err){setMessage(`Échec du diagnostic: ${err.message}`)}finally{submit.disabled=false}});return f}function renderPlan(x){const s=el('section',undefined,'plan'),p=x.proposed_remediation;s.append(el('h4','Plan proposé'));s.append(el('p',`${p.status} · approbation ${p.approval_status} · exécution ${p.execution_status}`,'muted'),el('p',p.summary));(p.actions||[]).forEach(ac=>{const d=el('div',undefined,'card');d.append(el('strong',ac.title),el('p',ac.description),el('p',`Risque ${ac.risk_level} · ${ac.risk_explanation}`,'muted'));s.append(d)});return s}function renderIncidents(){const root=el('div'),form=el('form',undefined,'filters'),q=el('input');q.type='search';q.placeholder='Rechercher ID ou description';const pri=el('select');['','P1','P2','P3','P4','UNASSESSED'].forEach(v=>{let o=el('option',v||'Toutes priorités');o.value=v;pri.append(o)});const cat=el('select');['','logs','system','network','security','general'].forEach(v=>{let o=el('option',v||'Toutes catégories');o.value=v;cat.append(o)});const go=el('button','Rechercher');form.append(q,pri,cat,go);form.addEventListener('submit',async e=>{e.preventDefault();page=0;await loadHistory(q.value,pri.value,cat.value);draw()});root.append(form);root.dataset.incidentList='';data.items.forEach(x=>root.append(renderIncident(x)));const pg=el('div',undefined,'pager'),prev=el('button','Précédent'),next=el('button','Suivant');prev.disabled=page===0;next.disabled=(page+1)*20>=data.total;prev.onclick=async()=>{page--;await loadHistory();draw()};next.onclick=async()=>{page++;await loadHistory();draw()};pg.append(prev,el('span',`${page+1} / ${Math.max(1,Math.ceil(data.total/20))}`,'muted'),next);root.append(pg);return root}function renderAgents(){
+  const root=el('div');
+  root.append(el('p','Les dossiers historiques affichent uniquement les rapports et constats réellement conservés. Un statut non conservé n’est pas interprété comme une exécution réussie.','notice'));
+  const reports=selected?.agent_reports||{}, findingsByAgent={};
+  for(const finding of selected?.findings||[]){(findingsByAgent[finding.agent_id] ||= []).push(finding)}
+  const entries=[
+    ['coordinator','Coordinateur'],['logs','Analyse des logs'],['network','Réseau'],['system','Système'],['security','Sécurité'],['reasoning','Raisonnement'],['action','Action'],['verification','Vérification']
+  ];
+  const grid=el('div',undefined,'grid agent-grid');
+  entries.forEach(([id,label])=>{
+    const report=reports[id], findings=findingsByAgent[id]||[], cardNode=el('div',undefined,'card agent');
+    let status='État non conservé', summary='Aucun rapport détaillé n’est conservé pour cet agent dans ce dossier.', detail='';
+    if(report){status=report.status;summary=report.summary;detail=`${report.input_count} entrée(s) · ${report.findings?.length||0} constat(s) · ${shortdate(report.created_at)}`}
+    else if(id==='coordinator'&&selected?.events?.some(event=>event.event_type==='assessment_ready')){status='Workflow terminé';summary='Le coordinateur a clôturé le diagnostic et agrégé les rapports des agents.'}
+    else if(['logs','network','system','security'].includes(id)&&findings.length){status='Constats mémorisés';summary=`${findings.length} constat(s) de cet agent sont enregistrés.`;detail=findings.map(item=>`${item.severity} · ${item.finding_code}`).join(' | ')}
+    else if(id==='reasoning'&&(selected?.reasoning?.hypotheses?.length||selected?.hypotheses?.length)){const hypotheses=selected.reasoning?.hypotheses||selected.hypotheses;status='Hypothèses mémorisées';summary=selected.reasoning?.summary||`${hypotheses.length} hypothèse(s) conservée(s), non confirmée(s).`;detail=hypotheses.map(item=>`${item.hypothesis_id} · ${item.confidence}`).join(' | ')}
+    else if(id==='action'&&selected?.proposed_remediation){const plan=selected.proposed_remediation;status=plan.actions?.length?plan.approval_status:'Aucune action proposée';summary=plan.actions?.length?`${plan.actions.length} vérification(s) proposées. Aucune commande ni remédiation exécutée.`:plan.summary}
+    else if(id==='verification'){const records=selected?.verification_result?.records||[];if(records.length){status='Observations enregistrées';summary=`${records.length} résultat(s) de vérification conservé(s).`;detail=records.map(item=>item.status).join(' | ')}else{status='Aucune vérification';summary='Aucune observation de suivi n’est enregistrée pour ce dossier.'}}
+    cardNode.append(el('h3',label),el('span',status,`pill ${report?.status==='ok'?'ok':''}`),el('p',summary,'muted'));
+    if(detail)cardNode.append(el('small',detail,'inc-meta'));
+    grid.append(cardNode)
+  });
+  root.append(grid);
+  const diagram=el('div',undefined,'diagram');
+  ['Coordinateur','Logs · Réseau · Système · Sécurité','Raisonnement','Plan de vérifications'].forEach((value,index)=>{diagram.append(el('div',value,'node'));if(index<3)diagram.append(el('div','→','arrow'))});
+  root.append(card('Flux d’investigation',diagram,'Le statut dépend des éléments réellement présents dans le dossier'));
+  return root
+}function renderInvestigation(){const root=el('div');if(!selected){root.append(el('div','Choisissez un incident dans la liste pour examiner son dossier.','empty'));return root}root.append(renderIncident(selected));const grid=el('div',undefined,'grid two');const obs=el('div',undefined,'list');if(selected.agent_reports)for(const [id,r]of Object.entries(selected.agent_reports))obs.append(incidentRow({description:`${id}: ${r.summary}`,categories:[r.status],created_at:r.created_at,priority:''}));else(selected.findings||[]).forEach(f=>obs.append(el('div',`${f.agent_id} · ${f.severity} · ${f.finding_code}`,'row')));grid.append(card('Observations disponibles',obs,'Rapports agents ou résumés mémorisés'));const reason=selected.reasoning;if(reason){const b=el('div',undefined,'list');b.append(el('p',reason.summary));(reason.hypotheses||[]).forEach(h=>{const c=el('div',undefined,'row');c.append(el('div',`${h.title} · confiance ${h.confidence}`),el('span','Hypothèse','pill'));b.append(c)});(reason.data_gaps||[]).forEach(g=>b.append(el('div',g,'notice')));grid.append(card('Diagnostic et preuves',b,'Les hypothèses ne sont pas des faits'))}else grid.append(card('Mesures système',el('div',monitoring?`CPU ${monitoring.system.cpu_percent}% · RAM ${monitoring.system.ram_percent}% · disque ${monitoring.system.disk_percent}% · relevé ${shortdate(monitoring.collected_at)}`:'Aucune mesure live chargée.','muted'),'GET /monitoring/snapshot · live'));root.append(grid);const ask=el('form',undefined,'form'),question=el('input');question.placeholder='Pourquoi cet incident ? Quelles preuves ou vérifications ensuite ?';question.required=true;const answer=el('div',undefined,'card');ask.append(question,el('button','Interroger le dossier'));ask.addEventListener('submit',e=>{e.preventDefault();answer.textContent=answerQuestion(selected,question.value);question.value=''});root.append(card('Assistant incident',ask,'Réponses composées depuis le dossier sélectionné'),answer);const snap=el('button','Charger mesures live');snap.onclick=async()=>{try{monitoring=await req('/monitoring/snapshot');setMessage('Instantané live chargé depuis le collecteur.');draw()}catch(e){setMessage(`Mesures indisponibles: ${e.message}`)}};root.append(snap);return root}function answerQuestion(x,q){let out=`Dossier ${x.incident_id}: ${x.description}. `;const hy=x.reasoning?.hypotheses||[];if(hy.length)out+=`Hypothèses: ${hy.map(h=>`${h.title} (${h.confidence})`).join('; ')}. `;else out+='Aucune hypothèse détaillée disponible dans la mémoire historique. ';const ev=hy.flatMap(h=>h.supporting_evidence||[]);if(ev.length)out+=`Preuves enregistrées: ${ev.map(e=>`${e.agent_id}/${e.finding_code}, ${e.field}=${e.value??'inconnu'}`).join('; ')}. `;else out+=`Constats: ${(x.findings||[]).map(f=>`${f.agent_id}/${f.finding_code}`).join('; ')||'aucun constat détaillé'}. `;out+=`Prochaines vérifications: ${hy.flatMap(h=>h.next_diagnostic_checks||[]).join('; ')||x.reasoning?.data_gaps?.join('; ')||'collecter les mesures et journaux pertinents'}. Une hypothèse n’est pas une cause confirmée.`;return out}function renderApproval(viewName){const root=el('div');const bar=el('div',undefined,'token'),tok=el('input'),note=el('input');tok.type='password';tok.autocomplete='off';tok.placeholder='Secret du réviseur (mémoire de page)';note.placeholder='Note facultative';const l1=el('label','Authentification réviseur'),l2=el('label','Note de décision');l1.append(tok);l2.append(note);bar.append(l1,l2);root.append(bar);data.items.forEach(x=>{const p=x.proposed_remediation;if(!p)return;if(viewName==='remediation'&&!p.actions?.length)return;if(viewName==='verification'&&p.approval_status!=='approved')return;const c=renderIncident(x),buttons=el('div',undefined,'actions');if(viewName==='remediation'&&p.approval_status==='pending_approval'){for(const decision of ['approve','reject']){const b=el('button',decision==='approve'?'Approuver':'Refuser');b.onclick=async()=>{b.disabled=true;try{await req(`/incidents/${x.incident_id}/remediation-plan/decision`,{method:'POST',headers:{'Content-Type':'application/json','X-Approval-Token':tok.value},body:JSON.stringify({decision,note:note.value||null})});tok.value='';note.value='';setMessage(`Décision ${decision} enregistrée. Aucune action exécutée.`);await refresh();draw()}catch(e){setMessage(`Décision non enregistrée: ${e.message}`);b.disabled=false}};buttons.append(b)}}if(viewName==='verification'&&p.approval_status==='approved')(p.actions||[]).forEach(ac=>{const f=el('form',undefined,'form'),what=el('input');what.required=true;what.placeholder='Intervention manuelle déclarée';let obs=el('input');obs.type='number';obs.step='any';obs.placeholder='Mesure de suivi';const send=el('button','Enregistrer une observation');send.type='submit';f.append(what,obs,send);f.addEventListener('submit',async e=>{e.preventDefault();try{let observation=ac.parameters.parameter_type==='resource_review'?{observation_type:'resource_metric',metric:ac.parameters.metric,value_percent:Number(obs.value)}:ac.parameters.parameter_type==='network_reachability'?{observation_type:'network_reachability',target_name:ac.parameters.target_name,reachable:obs.value==='1'}:{observation_type:'network_latency',target_name:ac.parameters.target_name,latency_ms:Number(obs.value)};const result=await req(`/incidents/${x.incident_id}/verification`,{method:'POST',headers:{'Content-Type':'application/json','X-Approval-Token':tok.value},body:JSON.stringify({action_id:ac.action_id,reported_intervention:what.value,observation})});setMessage(`Observation ${result.status}. Le statut résolu n’est pas déduit.`);tok.value='';await refresh();draw()}catch(err){setMessage(`Observation non enregistrée: ${err.message}`)}});buttons.append(f)});if(buttons.childNodes.length)c.append(buttons);root.append(c)});if(!root.querySelector('.card'))root.append(el('div',viewName==='remediation'?'Aucun plan avec proposition à afficher.':'Aucun plan approuvé dans les dossiers chargés.','empty'));return root}function renderAnalytics(a){const root=el('div'),grid=el('div',undefined,'grid three');grid.append(metric('Dossiers persistés',a.total,'Tous historiques'),metric('Plans en attente',a.pending_approvals,'Parmi les 100 plus récents'),metric('Résolus vérifiés',a.verified_resolved,'Seulement statut explicite'));root.append(grid);const two=el('div',undefined,'grid two');two.append(card('Catégories (échantillon)',bars(a.categories),`${a.sample_size} dossiers récents`),card('Priorité (échantillon)',bars(a.priorities),'Pas une sévérité inférée'));root.append(two);const recent=el('div',undefined,'list');data.items.forEach(x=>recent.append(incidentRow(x)));root.append(card('Historique',recent,'100 dossiers récents'));return root}async function loadHistory(q='',priority='',category=''){const p=new URLSearchParams({limit:'20',offset:String(page*20)});if(q)p.set('q',q);if(priority)p.set('priority',priority);if(category)p.set('category',category);data=await req('/incidents/history?'+p)}async function refresh(){try{const h=await req('/incidents/history?limit=100&offset=0');let a;try{a=await req('/incidents/analytics')}catch{const categories={},priorities={};for(const item of h.items){for(const category of item.categories||[])categories[category]=(categories[category]||0)+1;priorities[item.priority]=(priorities[item.priority]||0)+1}a={total:h.total,sample_size:h.items.length,items:h.items,categories,priorities,pending_approvals:h.items.filter(i=>i.proposed_remediation?.approval_status==='pending_approval').length,verified_resolved:h.items.filter(i=>i.final_status==='resolved_verified').length,limitations:['Résumé calculé depuis les 100 dossiers récents : redémarrez le backend pour activer les agrégats complets.','Les durées de diagnostic ne sont pas enregistrées.']};setMessage('Endpoint analytics indisponible : résumé calculé à partir de l’historique récent.')}data={...a,...h};window.analytics=a;$('#api-status').textContent='● API disponible'}catch(e){$('#api-status').textContent='● API indisponible';setMessage(`Chargement API impossible: ${e.message}`)}draw()}function draw(){if(!$('#content'))return;$('#title').textContent=names[view];$('#subtitle').textContent=view==='overview'?'Signaux, investigations et décisions humaines réunis.':view==='agents'?'Orchestration réelle, rapports et exécution historique.':view==='analytics'?'Tendances calculées depuis les dossiers persistés.':'Explorez les dossiers et les preuves disponibles.';const c=$('#content');c.replaceChildren();const a=window.analytics||{total:data.total,priorities:{},categories:{},pending_approvals:0,verified_resolved:0,sample_size:data.items.length};if(view==='overview')c.append(renderOverview(a));if(view==='incidents')c.append(renderIncidents());if(view==='agents')c.append(renderAgents());if(view==='investigation')c.append(renderInvestigation());if(view==='remediation'||view==='verification')c.append(renderApproval(view));if(view==='analytics')c.append(renderAnalytics(a))}function switchView(v){view=v;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));draw()}document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>switchView(b.dataset.view));$('#refresh').onclick=refresh;refresh();
+</script></body></html>

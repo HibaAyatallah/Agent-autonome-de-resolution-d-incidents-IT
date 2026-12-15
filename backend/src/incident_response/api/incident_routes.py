@@ -34,6 +34,50 @@ def get_workflow() -> IncidentWorkflow:
     return workflow
 
 
+@router.get("/analytics", tags=["incidents"])
+def incident_analytics() -> dict[str, object]:
+    """Aggregate persisted diagnostic records without inferring unrecorded outcomes."""
+    repository = get_workflow().memory_repository
+    if repository is None:
+        return {
+            "total": 0,
+            "sample_size": 0,
+            "items": [],
+            "categories": {},
+            "priorities": {},
+            "pending_approvals": 0,
+            "verified_resolved": 0,
+            "limitations": [],
+        }
+    page = repository.list_history(limit=100, offset=0)
+    items = page.items
+    categories: dict[str, int] = {}
+    priorities: dict[str, int] = {}
+    for item in items:
+        for category in item.categories:
+            categories[category] = categories.get(category, 0) + 1
+        priorities[item.priority] = priorities.get(item.priority, 0) + 1
+    return {
+        "total": page.total,
+        "sample_size": len(items),
+        "items": [item.model_dump(mode="json") for item in items],
+        "categories": categories,
+        "priorities": priorities,
+        "pending_approvals": sum(
+            1
+            for item in items
+            if item.proposed_remediation
+            and item.proposed_remediation.approval_status == ApprovalStatus.PENDING_APPROVAL
+        ),
+        "verified_resolved": sum(1 for item in items if item.final_status == "resolved_verified"),
+        "limitations": [
+            "Aggregates use the most recent 100 records; category and priority counts describe that sample.",
+            "Diagnostic and acknowledgment durations are not persisted.",
+            "Only an explicit verified final_status is counted as resolved.",
+        ],
+    }
+
+
 @router.post("/diagnose", response_model=IncidentAssessment, tags=["incidents"])
 def diagnose_incident(incident: IncidentInput) -> IncidentAssessment:
     return get_workflow().run(incident)

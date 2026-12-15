@@ -360,24 +360,22 @@ class RemediationApiTests(unittest.TestCase):
             self.assertEqual(len(history_item.executed_actions), 1)
             self.assertEqual(len(history_item.verification_result["records"]), 1)
 
-    def test_dashboard_renders_plan_fields_using_text_nodes(self) -> None:
+    def test_dashboard_exposes_operations_views_and_safe_remediation_controls(self) -> None:
         from pathlib import Path
 
         dashboard = Path(__file__).parents[2] / "frontend" / "index.html"
         source = dashboard.read_text(encoding="utf-8")
-        self.assertIn("item.proposed_remediation", source)
-        self.assertIn("action.evidence", source)
-        self.assertIn("action.parameters", source)
-        self.assertIn("action.hypothesis_id", source)
-        self.assertIn("action.risk_level", source)
-        self.assertIn("action.approval_required", source)
-        self.assertIn("plan.execution_status", source)
-        self.assertIn("el.textContent = text", source)
+        self.assertIn("data-view=\"overview\"", source)
+        self.assertIn("data-view=\"agents\"", source)
+        self.assertIn("data-view=\"investigation\"", source)
+        self.assertIn("function renderPlan(x)", source)
+        self.assertIn("x.proposed_remediation", source)
+        self.assertIn("p.execution_status", source)
+        self.assertIn("n.textContent=txt", source)
         self.assertIn("X-Approval-Token", source)
-        self.assertIn("submitDecision(incidentId, decision, controls)", source)
-        self.assertIn("submitVerification(incidentId, action, form, submit)", source)
-        self.assertIn("renderVerification(details, item)", source)
-        self.assertIn("incident résolu : non", source)
+        self.assertIn("/remediation-plan/decision", source)
+        self.assertIn("/verification", source)
+        self.assertIn("Aucune action exécutée", source)
         self.assertNotIn("localStorage", source)
         self.assertNotIn("sessionStorage", source)
 
